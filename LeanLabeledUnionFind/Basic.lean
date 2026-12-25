@@ -1,3 +1,5 @@
+import LeanLabeledUnionFind.LabelGroup
+
 namespace LeanLabeledUnionFind
 
 end LeanLabeledUnionFind
