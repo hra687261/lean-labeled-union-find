@@ -1,2 +1,3 @@
 import LeanLabeledUnionFind.Basic
+import LeanLabeledUnionFind.Eager
 import LeanLabeledUnionFind.LabelGroup

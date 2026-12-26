@@ -7,8 +7,9 @@ open LabelGroup
 /-- A labeled union-find over the nodes `0`, ..., `uf.size - 1`, with path halving and union by
 rank.
 
-After an operation, use only the structure it returns. If the old one is still used later, the
-result is correct, but the arrays are copied instead of being updated in place, which is slow. -/
+After an operation, use the structure it returns, since the old one doesn't have the change.
+Using the old one again is allowed (e.g. to backtrack), but the arrays are then copied instead of
+being updated in place, which is slow. -/
 structure LUF (L : Type) [LabelGroup L] where
   /-- The parent of each node. Roots are their own parent. -/
   parent : Array Nat
