@@ -9,7 +9,7 @@ rank.
 
 After an operation, use only the structure it returns. If the old one is still used later, the
 result is correct, but the arrays are copied instead of being updated in place, which is slow. -/
-structure UF (L : Type) [LabelGroup L] where
+structure LUF (L : Type) [LabelGroup L] where
   /-- The parent of each node. Roots are their own parent. -/
   parent : Array Nat
   /-- The label from each node to its parent. It is `neutral` for roots. -/
@@ -30,7 +30,7 @@ inductive Outcome (L : Type) where
   | conflict (old : L)
 deriving Repr, DecidableEq
 
-namespace UF
+namespace LUF
 
 variable {L : Type} [LabelGroup L]
 
@@ -38,21 +38,21 @@ variable {L : Type} [LabelGroup L]
 local instance : Inhabited L := ⟨neutral⟩
 
 /-- Number of nodes. The nodes are `0`, ..., `uf.size - 1`. -/
-abbrev size (uf : UF L) : Nat := uf.parent.size
+abbrev size (uf : LUF L) : Nat := uf.parent.size
 
 /-- `n` nodes, each one alone in its class. -/
-def init (n : Nat) : UF L where
+def init (n : Nat) : LUF L where
   parent := Array.range n
   label := Array.replicate n neutral
   rank := Array.replicate n 0
   numClasses := n
 
 /-- The structure with no nodes. Use `push` to add some. -/
-def empty : UF L := init 0
+def empty : LUF L := init 0
 
 /-- Adds a node, alone in its class. Returns the new node, which is `uf.size`.
     Inlined, so that the pair isn't allocated when the caller takes it apart right away. -/
-@[inline] def push (uf : UF L) : UF L × Nat :=
+@[inline] def push (uf : LUF L) : LUF L × Nat :=
   let node := uf.size
   let uf' := { uf with
     parent := uf.parent.push node,
@@ -63,14 +63,14 @@ def empty : UF L := init 0
 
 /-- The representative `r` of `i` (the root of the tree representing its class), and the label
     from `i` to `r`, without modifying the structure. -/
-partial def root (uf : UF L) (i : Nat) : Nat × L :=
+partial def root (uf : LUF L) (i : Nat) : Nat × L :=
   let p := uf.parent[i]!
   if p = i then (i, neutral) else
   let (r, l) := uf.root p
   (r, uf.label[i]! ≫ l)
 
 /-- The loop of `find`. `acc` is the label from the first node to `i`. -/
-partial def findLoop (uf : UF L) (i : Nat) (acc : L) : UF L × Nat × L :=
+partial def findLoop (uf : LUF L) (i : Nat) (acc : L) : LUF L × Nat × L :=
   let p := uf.parent[i]!
   if p = i then (uf, i, acc) else
   let gp := uf.parent[p]!
@@ -82,12 +82,12 @@ partial def findLoop (uf : UF L) (i : Nat) (acc : L) : UF L × Nat × L :=
 
 /-- The representative `r` of `i`, and the label from `i` to `r`, with path halving: each visited
     node is linked to its grandparent. -/
-def find (uf : UF L) (i : Nat) : UF L × Nat × L :=
+def find (uf : LUF L) (i : Nat) : LUF L × Nat × L :=
   uf.findLoop i neutral
 
 /-- Merges the classes of two distinct roots by linking the one with the lower rank to the other.
     `l` is the label from `root₁` to `root₂`. -/
-def link (uf : UF L) (root₁ root₂ : Nat) (l : L) : UF L :=
+def link (uf : LUF L) (root₁ root₂ : Nat) (l : L) : LUF L :=
   let rank₁ := uf.rank[root₁]!
   let rank₂ := uf.rank[root₂]!
   if rank₁ < rank₂ then
@@ -110,7 +110,7 @@ def link (uf : UF L) (root₁ root₂ : Nat) (l : L) : UF L :=
 /-- Adds the relation `i -l→ j`, which merges the classes of `i` and `j` if they were different.
     If `i` and `j` are already related by another label, returns it as a conflict, and changes no
     relation. -/
-def addRelation [DecidableEq L] (uf : UF L) (i j : Nat) (l : L) : UF L × Outcome L :=
+def addRelation [DecidableEq L] (uf : LUF L) (i j : Nat) (l : L) : LUF L × Outcome L :=
   let (uf₁, root₁, label₁) := uf.find i
   let (uf₂, root₂, label₂) := uf₁.find j
   if root₁ = root₂ then
@@ -120,7 +120,7 @@ def addRelation [DecidableEq L] (uf : UF L) (i j : Nat) (l : L) : UF L × Outcom
     (uf₂.link root₁ root₂ (inv label₁ ≫ l ≫ label₂), .added)
 
 /-- The label `l` such that `i -l→ j`, or `none` if `i` and `j` aren't related. -/
-def getRelation (uf : UF L) (i j : Nat) : UF L × Option L :=
+def getRelation (uf : LUF L) (i j : Nat) : LUF L × Option L :=
   let (uf₁, root₁, label₁) := uf.find i
   let (uf₂, root₂, label₂) := uf₁.find j
   (uf₂, if root₁ = root₂ then some (label₁ ≫ inv label₂) else none)
@@ -129,7 +129,7 @@ def getRelation (uf : UF L) (i j : Nat) : UF L × Option L :=
 
 /-- The classes, as lists of nodes grouped by representative, each node with its label to the
     representative. -/
-def classes (uf : UF L) : List (List (Nat × L)) := Id.run do
+def classes (uf : LUF L) : List (List (Nat × L)) := Id.run do
   let n := uf.size
   let mut byRoot : Array (List (Nat × L)) := Array.replicate n []
   for i in (List.range n).reverse do
@@ -137,6 +137,6 @@ def classes (uf : UF L) : List (List (Nat × L)) := Id.run do
     byRoot := byRoot.modify r ((i, l) :: ·)
   return byRoot.toList.filter (!·.isEmpty)
 
-end UF
+end LUF
 
 end LeanLabeledUnionFind
