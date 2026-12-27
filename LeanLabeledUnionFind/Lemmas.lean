@@ -9,6 +9,12 @@ import LeanLabeledUnionFind.Basic
 
 * `related_refl`, `related_symm`, `related_trans`, `related_unique`: relations compose, and there
   is at most one label between two nodes.
+* `related_init`: `init n` starts with each node related only to itself.
+* `related_push`: `push` changes no relation.
+* `find_snd`, `related_find`: `find` returns the representative and the label to it, and changes no
+  relation.
+* `getRelation_snd`, `related_getRelation`: `getRelation` returns the label between two nodes, and
+  changes no relation.
 * `LUF.numClasses_eq` (a field of `LUF`): `numClasses` is the number of roots.
 -/
 
@@ -105,5 +111,103 @@ def SameReps (uf uf' : LUF L) : Prop :=
 
 theorem SameReps.related (h : SameReps uf uf') : uf'.Related x y l ↔ uf.Related x y l := by
   simp [Related, h x, h y]
+
+/-! ## `init` and `push` -/
+
+/-- In a new structure, each node is related only to itself. -/
+theorem related_init {n : Nat} : (init n).Related x y l ↔ x = y ∧ l = neutral := by
+  have alone (z : Nat) : (init n : LUF L).rep z = z ∧ (init n : LUF L).labelToRep z = neutral :=
+    rep_unique id (fun _ => neutral) (by simp) (by simp) (by simp [init])
+  simp [Related, alone]
+
+@[grind =] theorem push_size : uf.push.1.size = uf.size + 1 := by
+  simp [push, size]
+
+/-- `push` returns the new node. -/
+@[grind =] theorem push_snd : uf.push.2 = uf.size := rfl
+
+theorem push_sameReps : SameReps uf uf.push.1 := by
+  intro x
+  apply rep_unique
+  · intro x hx
+    exact rep_outside (by grind)
+  · intro x ⟨hx, eq⟩
+    by_cases h : x < uf.size
+    · exact rep_of_isRoot ⟨h, by grind [push]⟩
+    · exact rep_outside (by omega)
+  · intro x hx hp
+    have := @rep_parent _ _ uf x
+    have := uf.wf.label_size_eq
+    grind [push]
+
+/-- `push` changes no relation. -/
+theorem related_push : uf.push.1.Related x y l ↔ uf.Related x y l := push_sameReps.related
+
+/-! ## `find` -/
+
+/-- `uf'` is `uf` after linking `i` to its grandparent. -/
+theorem halve_sameReps (h : i < uf.size) (hp : uf.parent[i] < uf.size) (hne : uf.parent[i] ≠ i)
+    (hparent : uf'.parent = uf.parent.set! i uf.parent[uf.parent[i]])
+    (hlabel : uf'.label = uf.label.set! i
+      (uf.label[i]'(uf.label_lt h) ≫ uf.label[uf.parent[i]]'(uf.label_lt hp))) :
+    SameReps uf uf' := by
+  have := uf.wf.grandparent_ne h hne
+  have := uf.wf.label_size_eq
+  intro x
+  apply rep_unique
+  · intro x hx
+    exact rep_outside (by grind)
+  · intro x ⟨hx, eq⟩
+    exact rep_of_isRoot ⟨by grind, by grind⟩
+  · intro x hx _
+    have h₁ := rep_parent h
+    have h₂ := rep_parent hp
+    by_cases hxi : x = i
+    · subst hxi
+      simp [hparent, hlabel, h₁, h₂]
+    · have hx' : x < uf.size := by grind
+      have := rep_parent hx'
+      grind
+
+theorem findLoop_spec (h : i < uf.size) :
+    SameReps uf (uf.findLoop i k h).1 ∧
+    (uf.findLoop i k h).2 = (uf.rep i, k ≫ uf.labelToRep i) := by
+  fun_induction findLoop uf i k h with
+  | case1 uf i acc h p hp => simp [SameReps, rep_of_isRoot ⟨h, hp⟩]
+  | case2 uf i acc h p hp hpar gp l uf' ih =>
+    have same : SameReps uf uf' := halve_sameReps h hpar hp rfl rfl
+    refine ⟨fun x => ?_, ?_⟩
+    · simp [ih.1 x, same x]
+    · simp [ih.2, same gp, rep_parent h, rep_parent hpar, gp, l, p]
+
+theorem find_sameReps (h : i < uf.size) : SameReps uf (uf.find i h).1 := (findLoop_spec h).1
+
+/-- `find` returns the representative and the label to it. -/
+theorem find_snd (h : i < uf.size) : (uf.find i h).2 = (uf.rep i, uf.labelToRep i) := by
+  simp [find, findLoop_spec h]
+
+/-- `find` changes no relation. -/
+theorem related_find (h : i < uf.size) : (uf.find i h).1.Related x y l ↔ uf.Related x y l :=
+  (find_sameReps h).related
+
+/-! ## `getRelation` -/
+
+variable (hi : i < uf.size) (hj : j < uf.size)
+
+@[grind =] theorem getRelation_size : (uf.getRelation i j hi hj).1.size = uf.size := by
+  simp [getRelation, find_size]
+
+theorem getRelation_sameReps : SameReps uf (uf.getRelation i j hi hj).1 := by
+  intro x
+  simp [getRelation, find_sameReps _ x]
+
+/-- `getRelation` returns the label between `i` and `j`, if there is one. -/
+theorem getRelation_snd : (uf.getRelation i j hi hj).2 = some l ↔ uf.Related i j l := by
+  simp [getRelation, find_snd, find_sameReps _ _, Related, eq_comm]
+
+/-- `getRelation` changes no relation. -/
+theorem related_getRelation :
+    (uf.getRelation i j hi hj).1.Related x y l ↔ uf.Related x y l :=
+  (getRelation_sameReps hi hj).related
 
 end LeanLabeledUnionFind.LUF
