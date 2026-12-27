@@ -1,4 +1,5 @@
 import LeanLabeledUnionFind.Basic
 import LeanLabeledUnionFind.Eager
+import LeanLabeledUnionFind.EagerWF
 import LeanLabeledUnionFind.LabelGroup
 import LeanLabeledUnionFind.WF
