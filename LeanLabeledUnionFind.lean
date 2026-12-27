@@ -1,5 +1,6 @@
 import LeanLabeledUnionFind.Basic
 import LeanLabeledUnionFind.Eager
+import LeanLabeledUnionFind.EagerLemmas
 import LeanLabeledUnionFind.EagerWF
 import LeanLabeledUnionFind.LabelGroup
 import LeanLabeledUnionFind.Lemmas
