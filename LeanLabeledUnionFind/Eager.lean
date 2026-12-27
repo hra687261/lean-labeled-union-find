@@ -110,6 +110,32 @@ def addRelation [DecidableEq L] (uf : EagerLUF L) (i j : Nat) (l : L)
     else
       (uf.link root₂ root₁ (inv l') hroot₂ hroot₁ (Ne.symm hne), .added)
 
+/-! ## Range checked at run time
+
+Instead of a range proof, these panic if a node is out of range: they print an error, and the
+program goes on with the structure unchanged. -/
+
+/-- Like `find`, but panics if `i` is out of range, and returns `i` and `neutral`. -/
+def find! (uf : EagerLUF L) (i : Nat) : Nat × L :=
+  if h : i < uf.size then uf.find i h
+  else @panic _ ⟨(i, neutral)⟩ "EagerLUF.find!: node out of range"
+
+/-- Like `getRelation`, but panics if `i` or `j` is out of range, and returns `none`. -/
+def getRelation! (uf : EagerLUF L) (i j : Nat) : Option L :=
+  if h : i < uf.size ∧ j < uf.size then uf.getRelation i j h.1 h.2
+  else panic "EagerLUF.getRelation!: node out of range"
+
+/-- Like `members`, but panics if `i` is out of range, and returns `[]`. -/
+def members! (uf : EagerLUF L) (i : Nat) : List Nat :=
+  if h : i < uf.size then uf.members i h
+  else panic "EagerLUF.members!: node out of range"
+
+/-- Like `addRelation`, but panics if `i` or `j` is out of range, and returns `known`. -/
+def addRelation! [DecidableEq L] (uf : EagerLUF L) (i j : Nat) (l : L) :
+    EagerLUF L × Outcome L :=
+  if h : i < uf.size ∧ j < uf.size then uf.addRelation i j l h.1 h.2
+  else @panic _ ⟨(uf, .known)⟩ "EagerLUF.addRelation!: node out of range"
+
 end EagerLUF
 
 end LeanLabeledUnionFind

@@ -211,6 +211,26 @@ def getRelation (uf : LUF L) (i j : Nat)
   | (uf₂, root₂, label₂) =>
   (uf₂, if root₁ = root₂ then some (label₁ ≫ inv label₂) else none)
 
+/-! ## Range checked at run time
+
+Instead of a range proof, these panic if a node is out of range: they print an error, and the
+program goes on with the structure unchanged. -/
+
+/-- Like `find`, but panics if `i` is out of range, and returns `i` and `neutral`. -/
+def find! (uf : LUF L) (i : Nat) : LUF L × Nat × L :=
+  if h : i < uf.size then uf.find i h
+  else @panic _ ⟨(uf, i, neutral)⟩ "LUF.find!: node out of range"
+
+/-- Like `addRelation`, but panics if `i` or `j` is out of range, and returns `known`. -/
+def addRelation! [DecidableEq L] (uf : LUF L) (i j : Nat) (l : L) : LUF L × Outcome L :=
+  if h : i < uf.size ∧ j < uf.size then uf.addRelation i j l h.1 h.2
+  else @panic _ ⟨(uf, .known)⟩ "LUF.addRelation!: node out of range"
+
+/-- Like `getRelation`, but panics if `i` or `j` is out of range, and returns `none`. -/
+def getRelation! (uf : LUF L) (i j : Nat) : LUF L × Option L :=
+  if h : i < uf.size ∧ j < uf.size then uf.getRelation i j h.1 h.2
+  else @panic _ ⟨(uf, none)⟩ "LUF.getRelation!: node out of range"
+
 /-! ## Display -/
 
 /-- The classes, as lists of nodes grouped by representative, each node with its label to the
