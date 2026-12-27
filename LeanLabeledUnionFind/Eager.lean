@@ -1,4 +1,5 @@
 import LeanLabeledUnionFind.Basic
+import LeanLabeledUnionFind.EagerWF
 
 namespace LeanLabeledUnionFind
 
@@ -19,19 +20,21 @@ structure EagerLUF (L : Type) [LabelGroup L] extends LUF L where
   /-- The nodes of each class, stored at its representative.
       It is empty for non-representative nodes. -/
   nodes : Array (List Nat)
-deriving Inhabited
+  /-- Each node points directly to its representative, and `nodes` is correct. -/
+  ewf : EagerWF parent nodes
 
 namespace EagerLUF
 
 variable {L : Type} [LabelGroup L]
 
-/-- Needed by `label[i]!`. -/
-local instance : Inhabited L := ⟨neutral⟩
+theorem nodes_lt (uf : EagerLUF L) {i : Nat} (h : i < uf.size) : i < uf.nodes.size :=
+  uf.ewf.size_eq ▸ h
 
 /-- `n` nodes, each one alone in its class. -/
 def init (n : Nat) : EagerLUF L where
   toLUF := LUF.init n
   nodes := (Array.range n).map ([·])
+  ewf := EagerWF.init n
 
 /-- The structure with no nodes. Use `push` to add some. -/
 def empty : EagerLUF L := init 0
@@ -39,62 +42,73 @@ def empty : EagerLUF L := init 0
 /-- Adds a node, alone in its class. Returns the new node, which is `uf.size`.
     Inlined, so that the pair isn't allocated when the caller takes it apart right away. -/
 @[inline] def push (uf : EagerLUF L) : EagerLUF L × Nat :=
-  let (uf', node) := uf.toLUF.push
-  ({ toLUF := uf', nodes := uf.nodes.push [node] }, node)
+  let node := uf.size
+  ({ toLUF := uf.toLUF.push.1, nodes := uf.nodes.push [node],
+     ewf := uf.ewf.push uf.wf.parent_valid }, node)
 
 /-- The representative `r` of `i`, and the label from `i` to `r`. -/
-def find (uf : EagerLUF L) (i : Nat) : Nat × L :=
-  (uf.parent[i]!, uf.label[i]!)
+def find (uf : EagerLUF L) (i : Nat) (h : i < uf.size := by luf_range) : Nat × L :=
+  (uf.parent[i], uf.label[i]'(uf.label_lt h))
 
 /-- The label `l` such that `i -l→ j`, or `none` if `i` and `j` aren't related. -/
-def getRelation (uf : EagerLUF L) (i j : Nat) : Option L :=
+def getRelation (uf : EagerLUF L) (i j : Nat)
+    (hi : i < uf.size := by luf_range) (hj : j < uf.size := by luf_range) : Option L :=
   let (root₁, label₁) := uf.find i
   let (root₂, label₂) := uf.find j
   if root₁ = root₂ then some (label₁ ≫ inv label₂) else none
 
 /-- The nodes of the class of `i`, in no particular order. -/
-def members (uf : EagerLUF L) (i : Nat) : List Nat :=
-  uf.nodes[uf.parent[i]!]!
+def members (uf : EagerLUF L) (i : Nat) (h : i < uf.size := by luf_range) : List Nat :=
+  uf.nodes[uf.parent[i]]'(uf.nodes_lt (uf.wf.parent_valid i h))
 
-/-- Makes the given nodes point to `root`. `l` is the label from their old representative to
-    `root`. -/
-def relink (uf : LUF L) (root : Nat) (l : L) : List Nat → LUF L
-  | [] => uf
-  | x :: xs =>
-    let uf' := { uf with
-      parent := uf.parent.set! x root,
-      label := uf.label.set! x (uf.label[x]! ≫ l) }
-    relink uf' root l xs
+/-- The node returned by `find` is a root. -/
+theorem find_isRoot (uf : EagerLUF L) (i : Nat) (h : i < uf.size) : uf.IsRoot (uf.find i h).1 :=
+  have valid := uf.wf.parent_valid i h
+  ⟨valid, uf.ewf.parent_root i h valid⟩
 
 /-- Merges the class of `root₁` into the class of `root₂`, two distinct representatives.
     `l` is the label from `root₁` to `root₂`. -/
-def link (uf : EagerLUF L) (root₁ root₂ : Nat) (l : L) : EagerLUF L :=
-  let nodes₁ := uf.nodes[root₁]!
-  let nodes₂ := uf.nodes[root₂]!
-  let rank₁ := uf.rank[root₁]!
-  let rank₂ := uf.rank[root₂]!
-  let uf' := { uf.toLUF with
-    rank := uf.rank.set! root₂ (rank₁ + rank₂ + 1),
-    numClasses := uf.numClasses - 1 }
-  { toLUF := relink uf' root₂ l nodes₁,
-    nodes := (uf.nodes.set! root₁ []).set! root₂ (nodes₁ ++ nodes₂) }
+def link (uf : EagerLUF L) (root₁ root₂ : Nat) (l : L)
+    (hroot₁ : uf.IsRoot root₁) (hroot₂ : uf.IsRoot root₂) (hne : root₁ ≠ root₂) : EagerLUF L :=
+  have lt₁ := uf.nodes_lt hroot₁.lt
+  have lt₂ := uf.nodes_lt hroot₂.lt
+  let nodes₁ := uf.nodes[root₁]
+  let nodes₂ := uf.nodes[root₂]
+  let rank := uf.rank[root₁]'(uf.rank_lt hroot₁.lt) + uf.rank[root₂]'(uf.rank_lt hroot₂.lt) + 1
+  have h := uf.ewf.relinked (b := root₂) (l := l) uf.wf.label_size_eq lt₁
+  { parent := nodes₁.foldl (·.set! · root₂) uf.parent,
+    label := nodes₁.foldl (·.modify · (· ≫ l)) uf.label,
+    rank := uf.rank.set! root₂ rank,
+    numClasses := uf.numClasses - 1,
+    maxRank := max uf.maxRank rank,
+    nodes := (uf.nodes.set! root₁ []).set! root₂ (nodes₁ ++ nodes₂),
+    wf := uf.wf.relink h hroot₂.lt hroot₂.parent_eq hne
+      (uf.rank_lt hroot₁.lt) (uf.rank_lt hroot₂.lt) (by omega) (by omega),
+    numClasses_eq := by
+      rw [numRoots_relink h hroot₁.lt hroot₂.lt hroot₁.parent_eq hroot₂.parent_eq hne,
+        uf.numClasses_eq],
+    ewf := uf.ewf.link h hroot₁.lt hroot₂.lt hroot₁.parent_eq hroot₂.parent_eq hne lt₁ lt₂ }
 
 /-- Adds the relation `i -l→ j`, which merges the classes of `i` and `j` if they were different.
     If `i` and `j` are already related by another label, returns it as a conflict, and changes
     nothing. -/
-def addRelation [DecidableEq L] (uf : EagerLUF L) (i j : Nat) (l : L) : EagerLUF L × Outcome L :=
-  let (root₁, label₁) := uf.find i
-  let (root₂, label₂) := uf.find j
-  if root₁ = root₂ then
+def addRelation [DecidableEq L] (uf : EagerLUF L) (i j : Nat) (l : L)
+    (hi : i < uf.size := by luf_range) (hj : j < uf.size := by luf_range) :
+    EagerLUF L × Outcome L :=
+  match h₁ : uf.find i hi, h₂ : uf.find j hj with
+  | (root₁, label₁), (root₂, label₂) =>
+  if hne : root₁ = root₂ then
     let old := label₁ ≫ inv label₂
     (uf, if l = old then .known else .conflict old)
   else
+    have hroot₁ : uf.IsRoot root₁ := by simpa [h₁] using uf.find_isRoot i hi
+    have hroot₂ : uf.IsRoot root₂ := by simpa [h₂] using uf.find_isRoot j hj
     let l' := inv label₁ ≫ l ≫ label₂
     -- the smaller class is merged into the larger one
-    if uf.rank[root₁]! < uf.rank[root₂]! then
-      (uf.link root₁ root₂ l', .added)
+    if uf.rank[root₁]'(uf.rank_lt hroot₁.lt) < uf.rank[root₂]'(uf.rank_lt hroot₂.lt) then
+      (uf.link root₁ root₂ l' hroot₁ hroot₂ hne, .added)
     else
-      (uf.link root₂ root₁ (inv l'), .added)
+      (uf.link root₂ root₁ (inv l') hroot₂ hroot₁ (Ne.symm hne), .added)
 
 end EagerLUF
 
