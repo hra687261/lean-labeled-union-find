@@ -4,4 +4,5 @@ import LeanLabeledUnionFind.EagerLemmas
 import LeanLabeledUnionFind.EagerWF
 import LeanLabeledUnionFind.LabelGroup
 import LeanLabeledUnionFind.Lemmas
+import LeanLabeledUnionFind.Path
 import LeanLabeledUnionFind.WF
