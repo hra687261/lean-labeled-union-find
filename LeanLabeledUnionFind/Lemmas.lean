@@ -15,6 +15,12 @@ import LeanLabeledUnionFind.Basic
   relation.
 * `getRelation_snd`, `related_getRelation`: `getRelation` returns the label between two nodes, and
   changes no relation.
+* `addRelation_spec`: `addRelation` satisfies `AddRelationSpec`, which gives:
+  * `added_iff`, `known_iff`, `conflict_iff`: when each outcome is returned;
+  * `related_of_added`: `added` adds the relation and what follows from it, and nothing else;
+  * `sameReps`: the other outcomes change no relation.
+* `find!_eq`, `addRelation!_eq`, `getRelation!_eq`: in range, these are `find`, `addRelation` and
+  `getRelation`.
 * `LUF.numClasses_eq` (a field of `LUF`): `numClasses` is the number of roots.
 -/
 
@@ -209,5 +215,173 @@ theorem getRelation_snd : (uf.getRelation i j hi hj).2 = some l ↔ uf.Related i
 theorem related_getRelation :
     (uf.getRelation i j hi hj).1.Related x y l ↔ uf.Related x y l :=
   (getRelation_sameReps hi hj).related
+
+/-! ## `addRelation` -/
+
+/-- `uf'` is `uf` after merging the classes of `root₁` and `root₂`, with `root₁ -l→ root₂`.
+    `r` is the representative of the merged class, with `root₁ -k₁→ r` and `root₂ -k₂→ r`. -/
+def Merges (uf uf' : LUF L) (root₁ root₂ : Nat) (l : L) : Prop :=
+  ∃ r k₁ k₂, (r = root₁ ∨ r = root₂) ∧ l = k₁ ≫ inv k₂ ∧ ∀ x,
+    uf'.rep x = (if uf.rep x = root₁ ∨ uf.rep x = root₂ then r else uf.rep x) ∧
+    uf'.labelToRep x = (if uf.rep x = root₁ then uf.labelToRep x ≫ k₁
+      else if uf.rep x = root₂ then uf.labelToRep x ≫ k₂ else uf.labelToRep x)
+
+theorem SameReps.merges {uf₁ : LUF L} (h : SameReps uf uf₁) (h' : Merges uf₁ uf' root₁ root₂ l) :
+    Merges uf uf' root₁ root₂ l := by
+  simpa only [Merges, h _] using h'
+
+theorem Merges.symm (hne : root₁ ≠ root₂) (h : Merges uf uf' root₁ root₂ l) :
+    Merges uf uf' root₂ root₁ (inv l) := by
+  obtain ⟨r, k₁, k₂, hr, hl, h⟩ := h
+  refine ⟨r, k₂, k₁, hr.symm, by simp [hl], fun x => ?_⟩
+  have := h x
+  grind
+
+/-- The specification of `addRelation i j l`, from `uf` to `uf'`:
+    * `added` if `i` and `j` weren't related. Their classes are merged.
+    * `known` if they were already related by `l`. No relation changes.
+    * `conflict old` if they were related by another label `old`. No relation changes. -/
+inductive AddRelationSpec (uf uf' : LUF L) (i j : Nat) (l : L) : Outcome L → Prop
+  | added (hne : uf.rep i ≠ uf.rep j)
+      (h : Merges uf uf' (uf.rep i) (uf.rep j) (inv (uf.labelToRep i) ≫ l ≫ uf.labelToRep j)) :
+      AddRelationSpec uf uf' i j l .added
+  | known (h : uf.Related i j l) (same : SameReps uf uf') : AddRelationSpec uf uf' i j l .known
+  | conflict {old : L} (h : uf.Related i j old) (hne : old ≠ l) (same : SameReps uf uf') :
+      AddRelationSpec uf uf' i j l (.conflict old)
+
+namespace AddRelationSpec
+
+variable {o : Outcome L} {old : L}
+
+/-- The outcome is `added` when `i` and `j` weren't related. -/
+theorem added_iff (h : AddRelationSpec uf uf' i j l o) :
+    o = .added ↔ ∀ k, ¬ uf.Related i j k := by
+  cases h with
+  | added hne => simp [Related, hne]
+  | known h => simpa using ⟨l, h⟩
+  | conflict h => simpa using ⟨_, h⟩
+
+/-- The outcome is `known` when `i` and `j` were already related by `l`. -/
+theorem known_iff (h : AddRelationSpec uf uf' i j l o) : o = .known ↔ uf.Related i j l := by
+  cases h with
+  | added hne => simp [Related, hne]
+  | known h => simp [h]
+  | conflict h hne => simpa using fun h' => hne (related_unique h h')
+
+/-- The outcome is `conflict old` when `i` and `j` were already related by `old`, not `l`. -/
+theorem conflict_iff (h : AddRelationSpec uf uf' i j l o) :
+    o = .conflict old ↔ uf.Related i j old ∧ old ≠ l := by
+  cases h with
+  | added hne => simp [Related, hne]
+  | known h => simpa using fun h' => related_unique h' h
+  | conflict h hne =>
+    simp only [Outcome.conflict.injEq]
+    exact ⟨fun e => e ▸ ⟨h, hne⟩, fun h' => related_unique h h'.1⟩
+
+/-- `added` adds the relation `i -l→ j` and what follows from it, and nothing else. -/
+theorem related_of_added (h : AddRelationSpec uf uf' i j l .added) :
+    uf'.Related x y k ↔ uf.Related x y k ∨
+      (∃ a b, uf.Related x i a ∧ uf.Related j y b ∧ k = a ≫ l ≫ b) ∨
+      (∃ a b, uf.Related x j a ∧ uf.Related i y b ∧ k = a ≫ inv l ≫ b) := by
+  obtain ⟨hne, r, k₁, k₂, hr, hl, h⟩ := h
+  have hl : l = uf.labelToRep i ≫ k₁ ≫ inv k₂ ≫ inv (uf.labelToRep j) := by
+    have := congrArg (fun m => uf.labelToRep i ≫ m ≫ inv (uf.labelToRep j)) hl
+    simpa using this
+  subst hl
+  simp only [Related, h x, h y]
+  by_cases hxi : uf.rep x = uf.rep i <;> by_cases hxj : uf.rep x = uf.rep j <;>
+    by_cases hyi : uf.rep y = uf.rep i <;> by_cases hyj : uf.rep y = uf.rep j <;>
+    rcases hr with rfl | rfl <;> simp_all [eq_comm]
+
+/-- The other outcomes change no relation. -/
+theorem sameReps (h : AddRelationSpec uf uf' i j l o) (ho : o ≠ .added) : SameReps uf uf' := by
+  cases h with
+  | added => simp at ho
+  | known _ same => exact same
+  | conflict _ _ same => exact same
+
+end AddRelationSpec
+
+/-- Linking a root `a` to another root `b` changes only the class of `a`. -/
+theorem rep_set_root (ha : uf.IsRoot a) (hb : uf.IsRoot b) (hne : a ≠ b)
+    (hparent : uf'.parent = uf.parent.set! a b) (hlabel : uf'.label = uf.label.set! a k) :
+    uf'.rep x = (if uf.rep x = a then b else uf.rep x) ∧
+    uf'.labelToRep x = (if uf.rep x = a then uf.labelToRep x ≫ k else uf.labelToRep x) := by
+  have ⟨_, _⟩ := ha
+  have ⟨_, _⟩ := hb
+  have ra := rep_of_isRoot ha
+  have rb := rep_of_isRoot hb
+  have := uf.wf.label_size_eq
+  apply rep_unique (f := fun x => if uf.rep x = a then b else uf.rep x)
+    (g := fun x => if uf.rep x = a then uf.labelToRep x ≫ k else uf.labelToRep x)
+  · intro x hx
+    have := @rep_outside _ _ uf x (by grind)
+    grind
+  · intro x ⟨hx, eq⟩
+    have := @rep_of_isRoot _ _ uf x ⟨by grind, by grind⟩
+    grind
+  · intro x hx _
+    have hx' : x < uf.size := by grind
+    have := rep_parent hx'
+    by_cases hxa : x = a
+    · subst hxa
+      simp [hparent, hlabel, ra, rb, hne.symm]
+    · grind [LabelGroup.assoc]
+
+/-- `link` changes one parent and its label: one root goes under the other. -/
+theorem link_parent (hroot₁ : uf.IsRoot root₁) (hroot₂ : uf.IsRoot root₂) (hne : root₁ ≠ root₂) :
+    let uf' := uf.link root₁ root₂ l hroot₁ hroot₂ hne
+    (uf'.parent = uf.parent.set! root₁ root₂ ∧ uf'.label = uf.label.set! root₁ l) ∨
+    (uf'.parent = uf.parent.set! root₂ root₁ ∧ uf'.label = uf.label.set! root₂ (inv l)) := by
+  fun_cases link uf root₁ root₂ l hroot₁ hroot₂ hne <;> simp
+
+theorem link_size (hroot₁ : uf.IsRoot root₁) (hroot₂ : uf.IsRoot root₂) (hne : root₁ ≠ root₂) :
+    (uf.link root₁ root₂ l hroot₁ hroot₂ hne).size = uf.size := by
+  rcases link_parent (l := l) hroot₁ hroot₂ hne with h | h <;> simp [size, h]
+
+theorem link_merges (hroot₁ : uf.IsRoot root₁) (hroot₂ : uf.IsRoot root₂) (hne : root₁ ≠ root₂) :
+    Merges uf (uf.link root₁ root₂ l hroot₁ hroot₂ hne) root₁ root₂ l := by
+  rcases link_parent (l := l) hroot₁ hroot₂ hne with ⟨hp, hl⟩ | ⟨hp, hl⟩
+  · refine ⟨root₂, l, neutral, .inr rfl, by simp, fun x => ?_⟩
+    have := rep_set_root (x := x) hroot₁ hroot₂ hne hp hl
+    grind [comp_neutral]
+  · refine ⟨root₁, neutral, inv l, .inl rfl, by simp, fun x => ?_⟩
+    have := rep_set_root (x := x) hroot₂ hroot₁ hne.symm hp hl
+    grind [comp_neutral]
+
+variable [DecidableEq L]
+
+@[grind =] theorem addRelation_size : (uf.addRelation i j l hi hj).1.size = uf.size := by
+  simp only [addRelation]
+  split <;> simp [link_size, find_size]
+
+/-- `addRelation` satisfies its specification. -/
+theorem addRelation_spec : AddRelationSpec uf (uf.addRelation i j l hi hj).1 i j l
+    (uf.addRelation i j l hi hj).2 := by
+  have same : SameReps uf ((uf.find i hi).1.find j (by grind)).1 := fun x => by
+    simp [find_sameReps _ x]
+  simp only [addRelation]
+  split <;> rename_i h <;> simp only [find_snd, find_sameReps hi _] at h
+  · simp only [find_snd, find_sameReps hi _]
+    split <;> rename_i hl
+    · exact .known ⟨h, hl⟩ same
+    · exact .conflict ⟨h, rfl⟩ (Ne.symm hl) same
+  · refine .added h (same.merges ?_)
+    simpa only [find_snd, find_sameReps hi _] using link_merges _ _ _
+
+/-! ## `find!`, `addRelation!`, `getRelation!`
+
+In range, they are `find`, `addRelation` and `getRelation`, so all the theorems above apply. -/
+
+omit [DecidableEq L] in
+theorem find!_eq : uf.find! i = uf.find i hi := by
+  simp [find!, hi]
+
+theorem addRelation!_eq : uf.addRelation! i j l = uf.addRelation i j l hi hj := by
+  simp [addRelation!, hi, hj]
+
+omit [DecidableEq L] in
+theorem getRelation!_eq : uf.getRelation! i j = uf.getRelation i j hi hj := by
+  simp [getRelation!, hi, hj]
 
 end LeanLabeledUnionFind.LUF
