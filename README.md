@@ -116,6 +116,19 @@ proved.
 On synthetic workloads of 10⁵ nodes, `EagerLUF` is 1.1-4x faster than `LUF`, and labels make `LUF`
 1.6-1.9x slower than a plain union-find. See [bench/](bench/).
 
+## TODO
+
+- **Circular lists**: link the nodes of a class in a circle instead of storing lists in `EagerLUF`.
+  20-30% faster for `Int` labels in [bench/](bench/), but harder to prove correct.
+- **More labels**: xor on `BitVec`, affine relations (`y = a * x + b`) on `Rat`, permutations.
+- **Labels whose type depends on the two nodes**, for relations between values of different types.
+- **Explanations**: return the added relations from which the relation between two nodes follows.
+- **New equalities**: when two classes are merged, report the nodes that become equal.
+- **Intersection**: compute the relations that hold in two structures.
+- **Cheap copies**: a version based on a persistent data structure instead of arrays
+  (e.g. `Lean.PersistentArray`), so that updating a structure that is still used elsewhere doesn't
+  copy whole arrays.
+
 ## License
 
 Apache 2.0, see [LICENSE](LICENSE).
