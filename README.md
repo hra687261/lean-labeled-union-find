@@ -1,9 +1,8 @@
 # LeanLabeledUnionFind
 
 A labeled union-find data structure in Lean 4, proved correct. It follows the paper
-[Relational Abstractions Based on Labeled Union-Find](https://hal.science/hal-05029216) and
-Section 3.2.2 of the thesis
-[Theory of Sequences Tailored for Program Verification](https://theses.hal.science/tel-05383515).
+*Relational Abstractions Based on Labeled Union-Find* [[1]](#references) and Section 3.2.2 of the
+thesis *Theory of Sequences Tailored for Program Verification* [[2]](#references).
 
 A [union-find](https://github.com/hra687261/lean-union-find) represents an equivalence relation as
 disjoint sets of nodes. The labeled union-find extends it to parametrized equivalence relations: the
@@ -101,9 +100,10 @@ instances, which say how to combine it, and how labels move the info between nod
 - `getRelation` returns the label between two nodes, if there is one, and there is at most one.
 - `addRelation` adds the relation and what follows from it, and nothing else. It returns a conflict
   exactly when the relation contradicts an existing one.
-- The structure represents exactly the relations added to it (Theorem 3.1 of the paper).
+- The structure represents exactly the relations added to it (Theorem 3.1 of [[1]](#references)).
 - `members` returns exactly the nodes of the class.
-- `getInfo` returns exactly the information that follows from what was added (Theorem 3.2).
+- `getInfo` returns exactly the information that follows from what was added
+  (Theorem 3.2 of [[1]](#references)).
 
 The statements are at the top of [Lemmas.lean](LeanLabeledUnionFind/Lemmas.lean),
 [EagerLemmas.lean](LeanLabeledUnionFind/EagerLemmas.lean),
@@ -128,6 +128,14 @@ On synthetic workloads of 10⁵ nodes, `EagerLUF` is 1.1-4x faster than `LUF`, a
 - **Cheap copies**: a version based on a persistent data structure instead of arrays
   (e.g. `Lean.PersistentArray`), so that updating a structure that is still used elsewhere doesn't
   copy whole arrays.
+
+## References
+
+1. Dorian Lesbre, Matthieu Lemerre, Hichem Rami Ait-El-Hara, and François Bobot. *Relational
+   Abstractions Based on Labeled Union-Find*. Proc. ACM Program. Lang. 9 (PLDI), 2025.
+   [doi:10.1145/3729298](https://doi.org/10.1145/3729298), [HAL](https://hal.science/hal-05029216)
+2. Hichem Rami Ait El Hara. *Theory of Sequences Tailored for Program Verification*. PhD thesis,
+   Université Paris-Saclay, 2025. [HAL](https://theses.hal.science/tel-05383515)
 
 ## License
 
