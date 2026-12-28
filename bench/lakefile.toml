@@ -1,0 +1,20 @@
+# Benchmark package.
+# Kept separate so that users of the library do not build it and do not depend on `LeanUnionFind`.
+name = "LeanLabeledUnionFindBench"
+version = "0.1.0"
+
+[[require]]
+name = "LeanLabeledUnionFind"
+path = ".."
+
+[[require]]
+name = "LeanUnionFind"
+git = "https://github.com/hra687261/lean-union-find"
+rev = "abe1897b7d37bce13df4c9af3add19b70754e4c4"
+
+[[lean_lib]]
+name = "LeanLabeledUnionFindBench"
+
+[[lean_exe]]
+name = "bench"
+root = "LeanLabeledUnionFindBench.Main"
