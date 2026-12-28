@@ -21,7 +21,7 @@ class Info (I : Type) where
 
 open Info
 
-/-- An action of the group of labels on information, compatible with `meet`. If `x -l→ y` and `v`
+/-- An action of the group of labels on information, compatible with `meet`. If `x -(l)→ y` and `v`
     is information on `y`, then `act l v` is information on `x`. -/
 class LabelGroupAction (L I : Type) [LabelGroup L] [Info I] where
   act : L → I → I
@@ -34,7 +34,7 @@ open LabelGroupAction
 variable {L I : Type} [LabelGroup L] [Info I] [LabelGroupAction L I]
 
 /-- The information on `root`, the representative of a class made by merging those of `root₁` and
-    `root₂`, with `root₁ -l₁→ root` and `root₂ -l₂→ root`. -/
+    `root₂`, with `root₁ -(l₁)→ root` and `root₂ -(l₂)→ root`. -/
 def mergeInfo (info : Array I) (root₁ root₂ root : Nat) (l₁ l₂ : L)
     (h₁ : root₁ < info.size) (h₂ : root₂ < info.size) : Array I :=
   info.set! root (meet (act (inv l₁) info[root₁]) (act (inv l₂) info[root₂]))
@@ -63,7 +63,7 @@ def push (uf : InfoLUF L I) : InfoLUF L I × Nat :=
   ({ toLUF := uf.toLUF.push.1, info := uf.info.push top,
      info_size_eq := by have := uf.info_size_eq; simp [LUF.push, this] }, node)
 
-/-- The label `l` such that `i -l→ j`, or `none` if `i` and `j` aren't related. -/
+/-- The label `l` such that `i -(l)→ j`, or `none` if `i` and `j` aren't related. -/
 def getRelation (uf : InfoLUF L I) (i j : Nat)
     (hi : i < uf.size := by luf_range) (hj : j < uf.size := by luf_range) :
     InfoLUF L I × Option L :=
@@ -90,8 +90,8 @@ def addInfo (uf : InfoLUF L I) (i : Nat) (v : I) (h : i < uf.size := by luf_rang
   { toLUF := uf', info := uf.info.modify root (meet (act (inv l) v)),
     info_size_eq := by have := uf.info_size_eq; grind }
 
-/-- Adds the relation `i -l→ j`, as in `LUF`, and combines the information of the two classes if they
-    are merged. -/
+/-- Adds the relation `i -(l)→ j`, as in `LUF`, and combines the information of the two classes if
+    they are merged. -/
 def addRelation [DecidableEq L] (uf : InfoLUF L I) (i j : Nat) (l : L)
     (hi : i < uf.size := by luf_range) (hj : j < uf.size := by luf_range) :
     InfoLUF L I × Outcome L :=
@@ -147,7 +147,7 @@ def addInfo (uf : EagerInfoLUF L I) (i : Nat) (v : I) (h : i < uf.size := by luf
     info := uf.info.modify root (meet (act (inv l) v)),
     info_size_eq := by simp [uf.info_size_eq] }
 
-/-- Adds the relation `i -l→ j`, as in `EagerLUF`, and combines the information of the two classes
+/-- Adds the relation `i -(l)→ j`, as in `EagerLUF`, and combines the information of the two classes
     if they are merged. -/
 def addRelation [DecidableEq L] (uf : EagerInfoLUF L I) (i j : Nat) (l : L)
     (hi : i < uf.size := by luf_range) (hj : j < uf.size := by luf_range) :

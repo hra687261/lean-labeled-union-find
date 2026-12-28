@@ -8,7 +8,7 @@ open LeanLabeledUnionFind LabelGroup
 
 /-! ## Inputs -/
 
-/-- Relations `xs[k] -ls[k]→ ys[k]`. -/
+/-- Relations `xs[k] -(ls[k])→ ys[k]`. -/
 structure Relations (L : Type) where
   xs : Array Nat
   ys : Array Nat

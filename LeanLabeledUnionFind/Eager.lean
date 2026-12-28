@@ -51,7 +51,7 @@ def empty : EagerLUF L := init 0
 @[inline] def find (uf : EagerLUF L) (i : Nat) (h : i < uf.size := by luf_range) : Nat × L :=
   (uf.parent[i], uf.label[i]'(uf.label_lt h))
 
-/-- The label `l` such that `i -l→ j`, or `none` if `i` and `j` aren't related. -/
+/-- The label `l` such that `i -(l)→ j`, or `none` if `i` and `j` aren't related. -/
 @[inline] def getRelation (uf : EagerLUF L) (i j : Nat)
     (hi : i < uf.size := by luf_range) (hj : j < uf.size := by luf_range) : Option L :=
   let (root₁, label₁) := uf.find i
@@ -90,7 +90,7 @@ def link (uf : EagerLUF L) (root₁ root₂ : Nat) (l : L)
         uf.numClasses_eq],
     ewf := uf.ewf.link h hroot₁.lt hroot₂.lt hroot₁.parent_eq hroot₂.parent_eq hne lt₁ lt₂ }
 
-/-- Adds the relation `i -l→ j`, which merges the classes of `i` and `j` if they were different.
+/-- Adds the relation `i -(l)→ j`, which merges the classes of `i` and `j` if they were different.
     If `i` and `j` are already related by another label, returns it as a conflict, and changes
     nothing. -/
 def addRelation [DecidableEq L] (uf : EagerLUF L) (i j : Nat) (l : L)

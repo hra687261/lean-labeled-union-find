@@ -6,7 +6,7 @@ This is Theorem 3.1 of
 [Relational Abstractions Based on Labeled Union-Find](https://hal.science/hal-05029216).
 It applies to `LUF`, and to `EagerLUF` since it extends `LUF`.
 
-`edges` is the graph of the added relations, with one edge `(i, j, l)` for each `i -l→ j`.
+`edges` is the graph of the added relations, with one edge `(i, j, l)` for each `i -(l)→ j`.
 `Represents uf edges` means that the relations of `uf` are the labeled paths in this graph.
 
 ## What is proved

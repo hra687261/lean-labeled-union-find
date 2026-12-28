@@ -30,8 +30,8 @@ import LeanLabeledUnionFind
 open LeanLabeledUnionFind
 
 def uf : LUF Int := LUF.init 4               -- nodes 0, 1, 2, 3
-def uf₁ := (uf.addRelation! 0 1 2).1         -- 0 -2→ 1
-def uf₂ := (uf₁.addRelation! 1 2 3).1        -- 1 -3→ 2
+def uf₁ := (uf.addRelation! 0 1 2).1         -- 0 -(2)→ 1
+def uf₂ := (uf₁.addRelation! 1 2 3).1        -- 1 -(3)→ 2
 
 #eval (uf₂.getRelation! 0 2).2     -- some 5
 #eval (uf₂.getRelation! 0 3).2     -- none
@@ -63,9 +63,9 @@ change, and using it again makes Lean copy whole arrays instead of updating them
 Labels can be of any type that has a `LabelGroup` instance, which makes it a group:
 
 - `neutral` is the neutral element, i.e. the label from a node to itself;
-- `a ≫ b` (typed `\gg`) is the composition operation (if `x -a→ y` and `y -b→ z`, then
+- `a ≫ b` (typed `\gg`) is the composition operation (if `x -(a)→ y` and `y -(b)→ z`, then
   `x -(a ≫ b)→ z`);
-- `inv a` is the inverse of `a` (if `x -a→ y`, then `y -(inv a)→ x`).
+- `inv a` is the inverse of `a` (if `x -(a)→ y`, then `y -(inv a)→ x`).
 
 For example, this is the instance for `Int` with addition, provided in
 [LabelGroup.lean](LeanLabeledUnionFind/LabelGroup.lean):

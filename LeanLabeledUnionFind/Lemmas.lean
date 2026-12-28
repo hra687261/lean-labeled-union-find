@@ -3,7 +3,7 @@ import LeanLabeledUnionFind.Basic
 /-! # The labeled union-find is correct
 
 `uf.rep x` is the representative of `x`, and `uf.labelToRep x` the label from `x` to it.
-`uf.Related x y l` means `x -l→ y`.
+`uf.Related x y l` means `x -(l)→ y`.
 
 ## What is proved
 
@@ -41,7 +41,7 @@ def rep (uf : LUF L) (x : Nat) : Nat :=
 def labelToRep (uf : LUF L) (x : Nat) : L :=
   if h : x < uf.size then (uf.root x h).2 else neutral
 
-/-- `x -l→ y` in the structure. -/
+/-- `x -(l)→ y` in the structure. -/
 def Related (uf : LUF L) (x y : Nat) (l : L) : Prop :=
   uf.rep x = uf.rep y ∧ l = uf.labelToRep x ≫ inv (uf.labelToRep y)
 
@@ -218,8 +218,8 @@ theorem related_getRelation :
 
 /-! ## `addRelation` -/
 
-/-- `uf'` is `uf` after merging the classes of `root₁` and `root₂`, with `root₁ -l→ root₂`.
-    `r` is the representative of the merged class, with `root₁ -k₁→ r` and `root₂ -k₂→ r`. -/
+/-- `uf'` is `uf` after merging the classes of `root₁` and `root₂`, with `root₁ -(l)→ root₂`.
+    `r` is the representative of the merged class, with `root₁ -(k₁)→ r` and `root₂ -(k₂)→ r`. -/
 def Merges (uf uf' : LUF L) (root₁ root₂ : Nat) (l : L) : Prop :=
   ∃ r k₁ k₂, (r = root₁ ∨ r = root₂) ∧ l = k₁ ≫ inv k₂ ∧ ∀ x,
     uf'.rep x = (if uf.rep x = root₁ ∨ uf.rep x = root₂ then r else uf.rep x) ∧
@@ -278,7 +278,7 @@ theorem conflict_iff (h : AddRelationSpec uf uf' i j l o) :
     simp only [Outcome.conflict.injEq]
     exact ⟨fun e => e ▸ ⟨h, hne⟩, fun h' => related_unique h h'.1⟩
 
-/-- `added` adds the relation `i -l→ j` and what follows from it, and nothing else. -/
+/-- `added` adds the relation `i -(l)→ j` and what follows from it, and nothing else. -/
 theorem related_of_added (h : AddRelationSpec uf uf' i j l .added) :
     uf'.Related x y k ↔ uf.Related x y k ∨
       (∃ a b, uf.Related x i a ∧ uf.Related j y b ∧ k = a ≫ l ≫ b) ∨

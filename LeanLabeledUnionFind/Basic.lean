@@ -179,7 +179,7 @@ def link (uf : LUF L) (root₁ root₂ : Nat) (l : L)
       numClasses_eq := by
         rw [numRoots_set_root hroot₂.lt hroot₂.parent_eq hne, uf.numClasses_eq] }
 
-/-- Adds the relation `i -l→ j`, which merges the classes of `i` and `j` if they were different.
+/-- Adds the relation `i -(l)→ j`, which merges the classes of `i` and `j` if they were different.
     If `i` and `j` are already related by another label, returns it as a conflict, and changes no
     relation. -/
 def addRelation [DecidableEq L] (uf : LUF L) (i j : Nat) (l : L)
@@ -202,7 +202,7 @@ def addRelation [DecidableEq L] (uf : LUF L) (i j : Nat) (l : L)
       grind
     (uf₂.link root₁ root₂ (inv label₁ ≫ l ≫ label₂) hroot₁ hroot₂ hne, .added)
 
-/-- The label `l` such that `i -l→ j`, or `none` if `i` and `j` aren't related. -/
+/-- The label `l` such that `i -(l)→ j`, or `none` if `i` and `j` aren't related. -/
 def getRelation (uf : LUF L) (i j : Nat)
     (hi : i < uf.size := by luf_range) (hj : j < uf.size := by luf_range) : LUF L × Option L :=
   match h₁ : uf.find i hi with
