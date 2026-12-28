@@ -2,6 +2,8 @@ name = "LeanLabeledUnionFind"
 version = "0.1.0"
 description = "A verified labeled union-find data structure"
 keywords = ["data-structures", "union-find", "verification"]
+license = "Apache-2.0"
+licenseFiles = ["LICENSE", "NOTICE"]
 defaultTargets = ["LeanLabeledUnionFind"]
 
 [leanOptions]
