@@ -46,12 +46,13 @@ def empty : EagerLUF L := init 0
   ({ toLUF := uf.toLUF.push.1, nodes := uf.nodes.push [node],
      ewf := uf.ewf.push uf.wf.parent_valid }, node)
 
-/-- The representative `r` of `i`, and the label from `i` to `r`. -/
-def find (uf : EagerLUF L) (i : Nat) (h : i < uf.size := by luf_range) : Nat × L :=
+/-- The representative `r` of `i`, and the label from `i` to `r`. Inlined, so that the pair isn't
+    allocated. -/
+@[inline] def find (uf : EagerLUF L) (i : Nat) (h : i < uf.size := by luf_range) : Nat × L :=
   (uf.parent[i], uf.label[i]'(uf.label_lt h))
 
 /-- The label `l` such that `i -l→ j`, or `none` if `i` and `j` aren't related. -/
-def getRelation (uf : EagerLUF L) (i j : Nat)
+@[inline] def getRelation (uf : EagerLUF L) (i j : Nat)
     (hi : i < uf.size := by luf_range) (hj : j < uf.size := by luf_range) : Option L :=
   let (root₁, label₁) := uf.find i
   let (root₂, label₂) := uf.find j
