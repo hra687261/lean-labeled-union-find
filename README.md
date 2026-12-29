@@ -47,6 +47,7 @@ def uf₂ := (uf₁.addRelation! 1 2 3).1        -- 1 -(3)→ 2
 | `uf.getRelation i j` | the updated structure, and the label from `i` to `j`, or `none` |
 | `uf.numClasses` | the number of classes |
 | `uf.classes` | the classes, as lists of nodes with their label to the representative |
+| `uf₁.join uf₂` | the relations that hold in both structures |
 
 On a conflict, `i` and `j` are already related by another label, `old`, and no relation changes.
 
@@ -93,6 +94,34 @@ class. `addInfo` adds information on a node, and `getInfo` returns all that is k
 including from the nodes related to it. The information needs `Info` and `LabelGroupAction`
 instances, which say how to combine it, and how labels move the info between nodes.
 
+### Join
+
+`uf₁.join uf₂` keeps only the relations that hold in both structures. For example, a program
+analysis uses it after the two branches of an `if`:
+
+```lean
+import LeanLabeledUnionFind
+open LeanLabeledUnionFind
+
+-- before the `if`: 0 -(2)→ 1
+def start : LUF Int := ((LUF.init 3).addRelation! 0 1 2).1
+
+-- each branch adds a different relation between 1 and 2
+def left := (start.addRelation! 1 2 3).1     -- 1 -(3)→ 2
+def right := (start.addRelation! 1 2 8).1    -- 1 -(8)→ 2
+
+def both := left.join right
+
+#eval (both.getRelation! 0 1).2    -- some 2, as in both branches
+#eval (both.getRelation! 1 2).2    -- none, because the labels are different
+```
+
+The result has the nodes that exist in both structures. `uf₁.join uf₂ n` keeps only those below `n`,
+for example to drop the nodes added in the branches.
+
+With information, `uf₁.join combine uf₂` also takes a function `combine`, which combines the
+information of the two structures on a node (for example, interval intersection, or a widening).
+
 ## What is proved
 
 - Every operation terminates and keeps the structure valid.
@@ -102,14 +131,23 @@ instances, which say how to combine it, and how labels move the info between nod
   exactly when the relation contradicts an existing one.
 - The structure represents exactly the relations added to it (Theorem 3.1 of [[1]](#references)).
 - `members` returns exactly the nodes of the class.
+- The join has exactly the relations that hold in both structures. Repeated joins on the same nodes
+  stop changing the relations: each one either keeps them all or increases the number of classes.
 - `getInfo` returns exactly the information that follows from what was added
-  (Theorem 3.2 of [[1]](#references)).
+  (Theorem 3.2 of [[1]](#references)). This needs the laws of `LawfulInfo` and
+  `LawfulLabelGroupAction`, both in [Info.lean](LeanLabeledUnionFind/Info.lean).
+- Without these laws, the information is still sound: every model of what was added to a structure
+  (i.e. values of the nodes that satisfy it) satisfies everything the structure returns. It also
+  satisfies the join with any other structure, if `combine` is sound.
 
 The statements are at the top of [Lemmas.lean](LeanLabeledUnionFind/Lemmas.lean),
 [EagerLemmas.lean](LeanLabeledUnionFind/EagerLemmas.lean),
-[Path.lean](LeanLabeledUnionFind/Path.lean) and
-[InfoLemmas.lean](LeanLabeledUnionFind/InfoLemmas.lean). Time complexity and `classes` aren't
-proved.
+[Path.lean](LeanLabeledUnionFind/Path.lean),
+[JoinLemmas.lean](LeanLabeledUnionFind/JoinLemmas.lean),
+[InfoLemmas.lean](LeanLabeledUnionFind/InfoLemmas.lean),
+[InfoSound.lean](LeanLabeledUnionFind/InfoSound.lean) and
+[InfoJoinLemmas.lean](LeanLabeledUnionFind/InfoJoinLemmas.lean). Time complexity and `classes`
+aren't proved.
 
 ## Performance
 
@@ -124,7 +162,6 @@ On synthetic workloads of 10⁵ nodes, `EagerLUF` is 1.1-4x faster than `LUF`, a
 - **Labels whose type depends on the two nodes**, for relations between values of different types.
 - **Explanations**: return the added relations from which the relation between two nodes follows.
 - **New equalities**: when two classes are merged, report the nodes that become equal.
-- **Intersection**: compute the relations that hold in two structures.
 - **Faster join**: when many nodes are in the same class in both structures, but with different
   labels, `join` compares each one with all the others. An order on labels would avoid this.
 - **Cheap copies**: a version based on a persistent data structure instead of arrays
