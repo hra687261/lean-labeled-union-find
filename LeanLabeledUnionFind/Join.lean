@@ -37,18 +37,17 @@ structure JoinKey (L : Type) where
   delta : L
 deriving DecidableEq
 
-/-- The representative of `x` and the label to it (`x` itself if it is not a node of `uf`). -/
-def rootOf (uf : LUF L) (x : Nat) : Nat × L :=
-  if h : x < uf.size then uf.root x h else (x, neutral)
-
 /-- The key of the node `x`, and its label to its representative in `uf₁`. -/
-def joinKey (uf₁ uf₂ : LUF L) (x : Nat) : JoinKey L × L :=
-  let (root₁, label₁) := rootOf uf₁ x
-  let (root₂, label₂) := rootOf uf₂ x
+def joinKey (uf₁ uf₂ : LUF L) (x : Nat) (h₁ : x < uf₁.size) (h₂ : x < uf₂.size) : JoinKey L × L :=
+  let (root₁, label₁) := uf₁.root x h₁
+  let (root₂, label₂) := uf₂.root x h₂
   (⟨root₁, root₂, inv label₁ ≫ label₂⟩, label₁)
 
 /-- The number of nodes of a join. -/
 def joinSize (uf₁ uf₂ : LUF L) (n : Nat) : Nat := min n (min uf₁.size uf₂.size)
+
+theorem lt_joinSize {uf₁ uf₂ : LUF L} {n x : Nat} :
+    x < joinSize uf₁ uf₂ n ↔ x < n ∧ x < uf₁.size ∧ x < uf₂.size := by simp [joinSize, Nat.lt_min]
 
 /-- Compares pairs of representatives. -/
 abbrev compareRoots : Nat × Nat → Nat × Nat → Ordering :=
@@ -71,17 +70,20 @@ end FirstNodes
 
 /-- Relates `x` to the first node with the same key, if there is one. Otherwise, stores `x` as the
     first one. -/
-def joinStep [DecidableEq L] (uf₁ uf₂ : LUF L) (x : Nat) :
+def joinStep [DecidableEq L] (uf₁ uf₂ : LUF L) (x : Nat) (h₁ : x < uf₁.size) (h₂ : x < uf₂.size) :
     FirstNodes L × List (Nat × Nat × L) → FirstNodes L × List (Nat × Nat × L)
   | (first, relations) =>
-    let (key, label) := joinKey uf₁ uf₂ x
+    let (key, label) := joinKey uf₁ uf₂ x h₁ h₂
     match first.find key with
     | some (y, label') => (first, (x, y, label ≫ inv label') :: relations)
     | none => (first.add key (x, label), relations)
 
 /-- Relations `(x, y, l)` from which all those that hold in both structures follow. -/
 def joinRelations [DecidableEq L] (uf₁ uf₂ : LUF L) (n : Nat) : List (Nat × Nat × L) :=
-  let (_, relations) := (joinSize uf₁ uf₂ n).fold (fun x _ => joinStep uf₁ uf₂ x) (∅, [])
+  let step x hx state :=
+    have ⟨_, h₁, h₂⟩ := lt_joinSize.1 hx
+    joinStep uf₁ uf₂ x h₁ h₂ state
+  let (_, relations) := (joinSize uf₁ uf₂ n).fold step (∅, [])
   relations
 
 /-- The relations that hold in both `uf₁` and `uf₂`. If `n` is given, only the nodes below `n` are
