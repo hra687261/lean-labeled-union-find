@@ -4,6 +4,7 @@ import LeanLabeledUnionFind.EagerLemmas
 import LeanLabeledUnionFind.EagerWF
 import LeanLabeledUnionFind.Info
 import LeanLabeledUnionFind.InfoLemmas
+import LeanLabeledUnionFind.InfoSound
 import LeanLabeledUnionFind.Join
 import LeanLabeledUnionFind.JoinLemmas
 import LeanLabeledUnionFind.LabelGroup
