@@ -5,6 +5,7 @@ import LeanLabeledUnionFind.EagerWF
 import LeanLabeledUnionFind.Info
 import LeanLabeledUnionFind.InfoLemmas
 import LeanLabeledUnionFind.Join
+import LeanLabeledUnionFind.JoinLemmas
 import LeanLabeledUnionFind.LabelGroup
 import LeanLabeledUnionFind.Lemmas
 import LeanLabeledUnionFind.Path
