@@ -3,6 +3,8 @@ import LeanLabeledUnionFind.Eager
 import LeanLabeledUnionFind.EagerLemmas
 import LeanLabeledUnionFind.EagerWF
 import LeanLabeledUnionFind.Info
+import LeanLabeledUnionFind.InfoJoin
+import LeanLabeledUnionFind.InfoJoinLemmas
 import LeanLabeledUnionFind.InfoLemmas
 import LeanLabeledUnionFind.InfoSound
 import LeanLabeledUnionFind.Join
