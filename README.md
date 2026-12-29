@@ -125,6 +125,8 @@ On synthetic workloads of 10⁵ nodes, `EagerLUF` is 1.1-4x faster than `LUF`, a
 - **Explanations**: return the added relations from which the relation between two nodes follows.
 - **New equalities**: when two classes are merged, report the nodes that become equal.
 - **Intersection**: compute the relations that hold in two structures.
+- **Faster join**: when many nodes are in the same class in both structures, but with different
+  labels, `join` compares each one with all the others. An order on labels would avoid this.
 - **Cheap copies**: a version based on a persistent data structure instead of arrays
   (e.g. `Lean.PersistentArray`), so that updating a structure that is still used elsewhere doesn't
   copy whole arrays.
