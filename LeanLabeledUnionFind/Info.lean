@@ -9,27 +9,37 @@ namespace LeanLabeledUnionFind
 
 open LabelGroup
 
-/-- A commutative monoid, whose elements are pieces of information. -/
+/-- Operations on pieces of information. With the laws of `LawfulInfo`, they form a commutative
+    monoid. -/
 class Info (I : Type) where
-  /-- The monoid operation (combines two pieces of information). -/
+  /-- Combines two pieces of information (the monoid operation). -/
   meet : I → I → I
-  /-- The neutral element (no information). -/
+  /-- No information (the neutral element). -/
   top : I
-  meet_assoc : ∀ u v w, meet (meet u v) w = meet u (meet v w)
-  meet_comm : ∀ v w, meet v w = meet w v
-  top_meet : ∀ v, meet top v = v
 
 open Info
 
-/-- An action of the group of labels on information, compatible with `meet`. If `x -(l)→ y` and `v`
-    is information on `y`, then `act l v` is information on `x`. -/
-class LabelGroupAction (L I : Type) [LabelGroup L] [Info I] where
+/-- The laws of a commutative monoid, with the operation `meet` and the neutral element `top`. The
+    operations on structures don't need them. -/
+class LawfulInfo (I : Type) [Info I] : Prop where
+  meet_assoc : ∀ u v w : I, meet (meet u v) w = meet u (meet v w)
+  meet_comm : ∀ v w : I, meet v w = meet w v
+  top_meet : ∀ v : I, meet top v = v
+
+/-- How labels move information. If `x -(l)→ y` and `v` is information on `y`, then `act l v` is
+    information on `x`. -/
+class LabelGroupAction (L I : Type) where
   act : L → I → I
-  act_neutral : ∀ v, act neutral v = v
-  act_comp : ∀ a b v, act (a ≫ b) v = act a (act b v)
-  act_meet : ∀ a v w, act a (meet v w) = meet (act a v) (act a w)
 
 open LabelGroupAction
+
+/-- The laws of an action of the group of labels on information, compatible with `meet`. The
+    operations on structures don't need them. -/
+class LawfulLabelGroupAction (L I : Type) [LabelGroup L] [Info I] [LabelGroupAction L I] :
+    Prop where
+  act_neutral : ∀ v : I, act (neutral : L) v = v
+  act_comp : ∀ (a b : L) (v : I), act (a ≫ b) v = act a (act b v)
+  act_meet : ∀ (a : L) (v w : I), act a (meet v w) = meet (act a v) (act a w)
 
 variable {L I : Type} [LabelGroup L] [Info I] [LabelGroupAction L I]
 

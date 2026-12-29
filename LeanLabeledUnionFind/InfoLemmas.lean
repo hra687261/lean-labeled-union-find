@@ -14,13 +14,20 @@ This is Theorem 3.2 of
 * `hasInfo_init`, `hasInfo_push`, `hasInfo_addInfo`, `hasInfo_getInfo`, `hasInfo_getRelation`,
   `hasInfo_addRelation`: this holds after any sequence of operations.
 * `sameReps_getInfo`, `sameReps_addInfo`, `addRelation_spec`: the relations are those of `LUF`.
+
+Only `getInfo_snd`, `getInfo_eq` and `hasInfo_addRelation` need the laws of `LawfulInfo` and
+`LawfulLabelGroupAction`.
 -/
 
 namespace LeanLabeledUnionFind
 
-open LabelGroup Info LabelGroupAction
+open LabelGroup Info LabelGroupAction LawfulInfo LawfulLabelGroupAction
 
 variable {L I : Type} [LabelGroup L] [Info I] [LabelGroupAction L I]
+
+section
+
+variable [LawfulInfo I] [LawfulLabelGroupAction L I]
 
 theorem meet_left_comm (u v w : I) : meet u (meet v w) = meet v (meet u w) := by
   rw [← meet_assoc, meet_comm u, meet_assoc]
@@ -32,6 +39,8 @@ theorem act_top (a : L) : act a (top : I) = top := by
   have h : meet (act a top) (act a (act (inv a) top)) = act a (act (inv a) (top : I)) := by
     rw [← act_meet, top_meet]
   rwa [← act_comp, comp_inv, act_neutral, meet_top] at h
+
+end
 
 namespace LUF
 
@@ -52,17 +61,6 @@ structure HasInfo (uf : LUF L) (info : Array I) (added : List (Nat × I)) : Prop
   nodes : ∀ e ∈ added, e.1 < uf.size
   size_eq : uf.size = info.size
   info_eq : ∀ r (h : r < info.size), uf.rep r = r → info[r] = allInfo uf added r
-
-theorem allInfo_rep : act (uf.labelToRep x) (allInfo uf added (uf.rep x)) = allInfo uf added x := by
-  by_cases h : x < uf.size
-  · have ⟨h₁, h₂⟩ := rep_of_isRoot (rep_isRoot h)
-    induction added with
-    | nil => exact act_top _
-    | cons e added ih =>
-      simp only [allInfo, h₁, h₂] at ih ⊢
-      split <;> simp [act_meet, ← act_comp, ih]
-  · have ⟨h₁, h₂⟩ := rep_outside (uf := uf) (Nat.not_lt.1 h)
-    rw [h₁, h₂, act_neutral]
 
 theorem SameReps.allInfo (h : SameReps uf uf') : uf'.allInfo added x = uf.allInfo added x := by
   induction added with
@@ -99,10 +97,6 @@ theorem HasInfo.push (h : uf.HasInfo info added) : uf.push.1.HasInfo (info.push 
         exact ih fun e he => h' e (by simp [he])
     simp [none added h.nodes]
 
-theorem HasInfo.get (h : uf.HasInfo info added) (hi : i < uf.size)
-    (hr : uf.rep i < info.size) : act (uf.labelToRep i) info[uf.rep i] = uf.allInfo added i := by
-  rw [h.info_eq _ hr (rep_of_isRoot (rep_isRoot hi)).1, allInfo_rep]
-
 theorem HasInfo.add (h : uf.HasInfo info added) (hi : i < uf.size) :
     uf.HasInfo (info.modify (uf.rep i) (meet (act (inv (uf.labelToRep i)) v)))
       ((i, v) :: added) := by
@@ -113,6 +107,23 @@ theorem HasInfo.add (h : uf.HasInfo info added) (hi : i < uf.size) :
   have := h.info_eq r hr' hrep
   simp only [allInfo, Array.getElem_modify, hrep, hl, neutral_comp] at this ⊢
   grind
+
+variable [LawfulInfo I] [LawfulLabelGroupAction L I]
+
+theorem allInfo_rep : act (uf.labelToRep x) (allInfo uf added (uf.rep x)) = allInfo uf added x := by
+  by_cases h : x < uf.size
+  · have ⟨h₁, h₂⟩ := rep_of_isRoot (rep_isRoot h)
+    induction added with
+    | nil => exact act_top _
+    | cons e added ih =>
+      simp only [allInfo, h₁, h₂] at ih ⊢
+      split <;> simp [act_meet, ← act_comp, ih]
+  · have ⟨h₁, h₂⟩ := rep_outside (uf := uf) (Nat.not_lt.1 h)
+    rw [h₁, h₂, act_neutral]
+
+theorem HasInfo.get (h : uf.HasInfo info added) (hi : i < uf.size)
+    (hr : uf.rep i < info.size) : act (uf.labelToRep i) info[uf.rep i] = uf.allInfo added i := by
+  rw [h.info_eq _ hr (rep_of_isRoot (rep_isRoot hi)).1, allInfo_rep]
 
 /-- After a merge, the information of the merged class combines that of the two classes. -/
 theorem allInfo_merges {r₁ r₂ r : Nat} {k₁ k₂ : L} (hne : r₁ ≠ r₂)
@@ -198,17 +209,12 @@ theorem getRelation_snd : (uf.getRelation i j hi hj).2 = some l ↔ uf.Related i
 theorem hasInfo_getRelation (h : uf.HasInfo added) : (uf.getRelation i j hi hj).1.HasInfo added :=
   (sameReps_getRelation hi hj).hasInfo (LUF.getRelation_size hi hj) h
 
+omit [Info I] in
 theorem sameReps_getInfo : LUF.SameReps uf.toLUF (uf.getInfo i hi).1.toLUF :=
   LUF.find_sameReps hi
 
 theorem hasInfo_getInfo (h : uf.HasInfo added) : (uf.getInfo i hi).1.HasInfo added :=
   (sameReps_getInfo hi).hasInfo (LUF.find_size _ i hi) h
-
-/-- `getInfo i` returns all the information added to the nodes related to `i`. -/
-theorem getInfo_snd (h : uf.HasInfo added) : (uf.getInfo i hi).2 = uf.allInfo added i := by
-  have := uf.info_lt (LUF.rep_isRoot hi).lt
-  simp only [getInfo, LUF.find_snd]
-  exact LUF.HasInfo.get h hi this
 
 theorem sameReps_addInfo : LUF.SameReps uf.toLUF (uf.addInfo i v hi).toLUF :=
   LUF.find_sameReps hi
@@ -219,16 +225,23 @@ theorem hasInfo_addInfo (h : uf.HasInfo added) :
   have := (LUF.find_sameReps hi).hasInfo (LUF.find_size _ i hi) (LUF.HasInfo.add (v := v) h hi)
   simpa only [HasInfo, addInfo, LUF.find_snd] using this
 
-variable [DecidableEq L]
-
 /-- `addRelation` satisfies the same specification as in `LUF`. -/
-theorem addRelation_spec : LUF.AddRelationSpec uf.toLUF (uf.addRelation i j l hi hj).1.toLUF i j l
-    (uf.addRelation i j l hi hj).2 := by
+theorem addRelation_spec [DecidableEq L] :
+    LUF.AddRelationSpec uf.toLUF (uf.addRelation i j l hi hj).1.toLUF i j l
+      (uf.addRelation i j l hi hj).2 := by
   have := LUF.addRelation_spec (l := l) hi hj
   simp only [addRelation]
   split <;> simp_all
 
-theorem hasInfo_addRelation (h : uf.HasInfo added) :
+variable [LawfulInfo I] [LawfulLabelGroupAction L I]
+
+/-- `getInfo i` returns all the information added to the nodes related to `i`. -/
+theorem getInfo_snd (h : uf.HasInfo added) : (uf.getInfo i hi).2 = uf.allInfo added i := by
+  have := uf.info_lt (LUF.rep_isRoot hi).lt
+  simp only [getInfo, LUF.find_snd]
+  exact LUF.HasInfo.get h hi this
+
+theorem hasInfo_addRelation [DecidableEq L] (h : uf.HasInfo added) :
     (uf.addRelation i j l hi hj).1.HasInfo added := by
   have spec := LUF.addRelation_spec (l := l) hi hj
   have size := LUF.addRelation_size (l := l) hi hj
@@ -259,27 +272,28 @@ theorem hasInfo_push (h : uf.HasInfo added) : uf.push.1.HasInfo added := LUF.Has
 
 variable (hi : i < uf.size) (hj : j < uf.size)
 
+/-- `addInfo i v` adds `v` to the information on `i`. -/
+theorem hasInfo_addInfo (h : uf.HasInfo added) :
+    (uf.addInfo i v hi).HasInfo ((i, v) :: added) := by
+  simpa only [HasInfo, addInfo, EagerLUF.find_eq] using LUF.HasInfo.add (v := v) h hi
+
+/-- `addRelation` satisfies the same specification as in `LUF`. -/
+theorem addRelation_spec [DecidableEq L] :
+    LUF.AddRelationSpec uf.toLUF (uf.addRelation i j l hi hj).1.toLUF i j l
+      (uf.addRelation i j l hi hj).2 := by
+  have := EagerLUF.addRelation_spec (l := l) hi hj
+  simp only [addRelation]
+  split <;> simp_all
+
+variable [LawfulInfo I] [LawfulLabelGroupAction L I]
+
 /-- `getInfo i` returns all the information added to the nodes related to `i`. -/
 theorem getInfo_eq (h : uf.HasInfo added) : uf.getInfo i hi = uf.allInfo added i := by
   have := uf.info_lt (LUF.rep_isRoot hi).lt
   simp only [getInfo, EagerLUF.find_eq]
   exact LUF.HasInfo.get h hi this
 
-/-- `addInfo i v` adds `v` to the information on `i`. -/
-theorem hasInfo_addInfo (h : uf.HasInfo added) :
-    (uf.addInfo i v hi).HasInfo ((i, v) :: added) := by
-  simpa only [HasInfo, addInfo, EagerLUF.find_eq] using LUF.HasInfo.add (v := v) h hi
-
-variable [DecidableEq L]
-
-/-- `addRelation` satisfies the same specification as in `LUF`. -/
-theorem addRelation_spec : LUF.AddRelationSpec uf.toLUF (uf.addRelation i j l hi hj).1.toLUF i j l
-    (uf.addRelation i j l hi hj).2 := by
-  have := EagerLUF.addRelation_spec (l := l) hi hj
-  simp only [addRelation]
-  split <;> simp_all
-
-theorem hasInfo_addRelation (h : uf.HasInfo added) :
+theorem hasInfo_addRelation [DecidableEq L] (h : uf.HasInfo added) :
     (uf.addRelation i j l hi hj).1.HasInfo added := by
   have spec := EagerLUF.addRelation_spec (l := l) hi hj
   have size := EagerLUF.addRelation_size (l := l) hi hj
